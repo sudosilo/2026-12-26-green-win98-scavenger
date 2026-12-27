@@ -79,12 +79,37 @@ const TAGNAME = {o:'orange', b:'blue', r:'red', g:'green'};
 const APPS_ALL = [];
 const APP_BY_SLUG = {};
 const APP_BY_HOST = {};
+const niceTitle = slug => slug.replace(/^\d{4}-\d{2}-\d{2}-(orange|blue|green|purple|red)-/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '')
+  .replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+const hostOf = u => u.replace(/^https?:\/\//, '').replace(/\/$/, '');
+const reg = a => { APPS_ALL.push(a); APP_BY_SLUG[a.slug] = a; APP_BY_HOST[a.host] = a; };
 MOHAVE.forEach(([cat, list]) => list.forEach(([slug, host, tags]) => {
   const a = { slug, cat, host: (host || slug) + '.vercel.app', tags: tags.split('').map(t => TAGNAME[t]) };
-  a.url = 'https://' + a.host;
-  a.title = slug.replace(/^\d{4}-\d{2}-\d{2}-(orange|blue|green|purple|red)-/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '')
-    .replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  APPS_ALL.push(a); APP_BY_SLUG[slug] = a; APP_BY_HOST[a.host] = a;
+  a.url = 'https://' + a.host; a.title = niceTitle(slug);
+  reg(a);
 }));
+// GREEN PHONE EDIT: merge the live catalog source (mohave-wtf-v1-catalog.js) so every title on the site is here.
+import CATALOG from './catalog.json';
+const extraCats = {};
+CATALOG.forEach(c => {
+  const host = hostOf(c.url);
+  let a = APP_BY_HOST[host] || APP_BY_SLUG[c.id];
+  if (a) { delete APP_BY_HOST[a.host]; a.host = host; a.url = c.url; APP_BY_HOST[host] = a; }
+  else {
+    const cat = 'Catalog: ' + c.line;
+    a = { slug: c.id, cat, host, url: c.url, tags: [] };
+    (extraCats[cat] = extraCats[cat] || []).push([c.id, '@' + host, '']);
+    reg(a);
+  }
+  a.title = c.title; a.tag = c.tag; a.blurb = c.blurb; a.date = c.date; a.ver = c.ver; a.line = c.line; a.eng = c.eng; a.aud = c.aud; a.onl = c.onl;
+});
+Object.keys(extraCats).forEach(k => MOHAVE.push([k, extraCats[k]]));
+function findApp(url) {
+  try { const u = new URL(url); const h = u.host.toLowerCase();
+    if (APP_BY_HOST[h]) return APP_BY_HOST[h];
+    const seg = u.pathname.split('/').filter(Boolean)[0];
+    return seg ? APP_BY_HOST[h + '/' + seg] || null : null;
+  } catch (e) { return null; }
+}
 
-export { MOHAVE, MOHAVE_STORES, APPS_ALL, APP_BY_SLUG, APP_BY_HOST };
+export { MOHAVE, MOHAVE_STORES, APPS_ALL, APP_BY_SLUG, APP_BY_HOST, findApp };

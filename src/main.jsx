@@ -178,7 +178,7 @@ function App() {
   };
 
   // ---------- start menu tree
-  const mohaveMenu = MOHAVE.map(([c, l]) => ({ label: c, icon: "📂", items: l.map(([slug, host]) => ({ label: slug, icon: "🌐", action: () => open("ie", { url: "https://" + (host || slug) + ".vercel.app" }) })) }));
+  const mohaveMenu = MOHAVE.map(([c, l]) => ({ label: c, icon: "📂", items: l.map(([slug, host]) => ({ label: slug, icon: "🌐", action: () => open("ie", { url: APP_BY_SLUG[slug].url }) })) }));
   const START = [
     { label: "Programs", icon: "📚", items: [
       { label: "Accessories", icon: "🧰", items: [

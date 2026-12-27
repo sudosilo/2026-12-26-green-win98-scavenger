@@ -1,7 +1,7 @@
 // GREEN PHONE EDIT: Internet Explorer (dial-up, MSN, Hotmail, AOL puzzle pages, mohave.wtf catalog, easter-egg sites), Dial-Up dialog, Clippy.
 import { useEffect, useRef, useState } from "react";
 import { G, STAGE, AOL_PW, useG, setStage, bump, egg } from "./fs.js";
-import { MOHAVE, MOHAVE_STORES, APPS_ALL, APP_BY_HOST } from "./data.js";
+import { MOHAVE, MOHAVE_STORES, APPS_ALL, APP_BY_SLUG, findApp } from "./data.js";
 import { MenuBar, useSys } from "./shell.jsx";
 import { dialup, ding, errorSound, tada } from "./audio.js";
 
@@ -72,8 +72,12 @@ function MohaveCard({ app, nav }) {
       <div style={{ color: "#555", margin: "2px 0 8px" }}>{app.cat} · {app.tags.map(t => <span key={t}><SlugDot t={t} />{t} </span>)}</div>
       <div className="sunk" style={{ padding: 8, marginBottom: 8 }}>
         <div>Address: <b>{app.url.replace("https://", "")}</b></div>
-        <div style={{ color: "#555" }}>Last seen on mohave.wtf</div>
+        {app.date && <div style={{ color: "#555" }}>Released {app.date}{app.ver ? " · v" + app.ver : ""}</div>}
+        {app.eng && <div style={{ color: "#555" }}>Needs: {app.eng}{app.aud && app.aud !== "None" ? " · " + app.aud : ""}</div>}
+        {!app.date && <div style={{ color: "#555" }}>Last seen on mohave.wtf</div>}
       </div>
+      {app.tag && <p style={{ marginBottom: 6 }}><b>{app.tag}</b></p>}
+      {app.blurb && <p style={{ marginBottom: 8 }}>{app.blurb}</p>}
       <p style={{ marginBottom: 8 }}>This app lives on the modern web. Your computer lives in 1998. Pick one:</p>
       <p><a href={app.url} target="_blank" rel="noopener noreferrer"><b>Open {app.slug} in a new tab</b></a></p>
       <p style={{ margin: "8px 0" }}><button className="b98" onClick={() => setLive(l => !l)}>{live ? "Hide live view" : "Try live view (may be blocked)"}</button></p>
@@ -97,7 +101,7 @@ function MohavePortal({ nav }) {
       ) : MOHAVE.map(([c, l]) => (
         <div key={c}>
           <h2 style={{ cursor: "pointer" }} onClick={() => setOpenCat(openCat === c ? null : c)}>{openCat === c ? "▾" : "▸"} {c} ({l.length})</h2>
-          {openCat === c && <div style={{ columns: "2 140px", paddingLeft: 12 }}>{l.map(([slug, host]) => { const a = APP_BY_HOST[(host || slug) + ".vercel.app"]; return <div key={slug}><a onClick={() => nav(a.url)}>{slug}</a></div>; })}</div>}
+          {openCat === c && <div style={{ columns: "2 140px", paddingLeft: 12 }}>{l.map(([slug, host]) => { const a = APP_BY_SLUG[slug]; return <div key={slug}><a onClick={() => nav(a.url)}>{slug}</a></div>; })}</div>}
         </div>
       ))}
     </div>
@@ -142,7 +146,7 @@ export function IE({ w }) {
 
   const host = (() => { try { return new URL(url).host.toLowerCase(); } catch (e) { return ""; } })();
   const lower = url.toLowerCase();
-  const offlineOk = lower.startsWith("about:") || lower.includes("msn.com") || host === "mohave.wtf" || APP_BY_HOST[host];
+  const offlineOk = lower.startsWith("about:") || lower.includes("msn.com") || host === "mohave.wtf" || findApp(url);
 
   const menus = [
     { label: "File", items: [{ label: "New Window", action: () => sys.open("ie") }, { label: "Dial-Up Connection...", action: () => sys.open("dialup") }, { label: G.online ? "Work Offline" : "Working Offline", check: !G.online, action: () => { G.online = false; bump(); } }, "---", { label: "Close", action: () => sys.close(w.id) }] },
@@ -222,7 +226,7 @@ export function IE({ w }) {
     if (lower.includes("hotmail")) return Hotmail();
     if (lower.includes("msn.com")) return Msn();
     if (host === "mohave.wtf") return <MohavePortal nav={go} />;
-    if (APP_BY_HOST[host]) return <MohaveCard app={APP_BY_HOST[host]} nav={go} />;
+    if (findApp(url)) return <MohaveCard app={findApp(url)} nav={go} />;
     if (host.includes("geocities")) return <div className="pg" style={{ padding: 12, background: "#000080", color: "#ffff00", textAlign: "center" }}>
       <div className="marq"><span>*** WELCOME TO MY HOMEPAGE *** SIGN MY GUESTBOOK ***</span></div>
       <h1 className="blink" style={{ color: "#ff00ff", margin: 8 }}>🚧 UNDER CONSTRUCTION 🚧</h1>
@@ -265,7 +269,7 @@ function pageTitle(u) {
   const l = u.toLowerCase();
   if (l.includes("hotmail")) return "MSN Hotmail"; if (l.includes("aol")) return "AOL Mail"; if (l.includes("msn.com")) return "MSN.com";
   if (l.includes("mohave.wtf")) return "mohave.wtf";
-  try { const h = new URL(u).host; return APP_BY_HOST[h] ? APP_BY_HOST[h].slug : h; } catch (e) { return "Page"; }
+  try { const f = findApp(u); return f ? f.slug : new URL(u).host; } catch (e) { return "Page"; }
 }
 
 // ---------------------------------------------------------------- Clippy
